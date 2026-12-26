@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using TaskManager.API.Controllers;
 using TaskManager.API.Data;
 using TaskManager.API.Models;
+using TaskManager.API.DTOs;
 
 namespace TaskManager.API.Tests.Dashboard;
 
