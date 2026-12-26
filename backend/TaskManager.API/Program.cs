@@ -121,6 +121,30 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 app.UseSerilogRequestLogging();
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (Exception ex) when (!context.Response.HasStarted)
+    {
+        var isDeadlock = ex.GetBaseException()
+            is Microsoft.Data.SqlClient.SqlException { Number: 1205 };
+
+        app.Logger.LogError(ex, "Unhandled error on {Method} {Path}",
+            context.Request.Method, context.Request.Path);
+
+        context.Response.StatusCode = isDeadlock ? 409 : 500;
+
+        await context.Response.WriteAsJsonAsync(new
+        {
+            message = isDeadlock
+                ? "Please try again."
+                : "Something went wrong. Please try again later."
+        });
+    }
+});
 
 using (var scope = app.Services.CreateScope())
 {
