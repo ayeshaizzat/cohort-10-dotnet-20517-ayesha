@@ -7,6 +7,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -79,6 +80,29 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(jwt.Key)),
             ValidateLifetime = true
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var users = context.HttpContext.RequestServices
+                    .GetRequiredService<UserManager<ApplicationUser>>();
+
+                var id = context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier);
+                var user = id is null ? null : await users.FindByIdAsync(id);
+
+                if (user is null || user.IsDeleted)
+                {
+                    context.Fail("User is no longer active.");
+                    return;
+                }
+
+                var roles = await users.GetRolesAsync(user);
+
+                if (context.Principal!.IsInRole("Admin") != roles.Contains("Admin"))
+                    context.Fail("Role changed. Please log in again.");
+            }
         };
     });
 

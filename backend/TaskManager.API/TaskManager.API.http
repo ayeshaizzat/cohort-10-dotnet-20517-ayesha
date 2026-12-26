@@ -1,5 +1,6 @@
 @url = http://localhost:5016
 @token = token
+@taskId = 1
 
 ### Register
 POST {{url}}/api/auth/register
@@ -25,12 +26,12 @@ GET {{url}}/api/tasks
 Authorization: Bearer {{token}}
 
 ### Update task (rowVersion GET se copy karo)
-PUT {{url}}/api/tasks/1
+PUT {{url}}/api/tasks/{{{taskId}}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "title": "Updated task", "status": 2, "priority": 2, "dueDate": "2026-12-31", "rowVersion": "paste-here" }
 
 ### Delete task
-DELETE {{url}}/api/tasks/1
+DELETE {{url}}/api/tasks/{{{taskId}}}
 Authorization: Bearer {{token}}
