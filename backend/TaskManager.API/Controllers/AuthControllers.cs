@@ -13,13 +13,16 @@ public class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly JwtTokenService _jwtTokenService;
+    private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
-        JwtTokenService jwtTokenService)
+        JwtTokenService jwtTokenService,
+        ILogger<AuthController> logger)
     {
         _userManager = userManager;
         _jwtTokenService = jwtTokenService;
+        _logger = logger;
     }
 
     [HttpPost("register")]
@@ -51,6 +54,8 @@ public class AuthController : ControllerBase
 
         transaction.Complete();
 
+        _logger.LogInformation("User {UserId} registered", user.Id);
+
         return Ok("User registered successfully.");
     }
 
@@ -62,6 +67,7 @@ public class AuthController : ControllerBase
         if (user == null || user.IsDeleted ||
             await _userManager.IsLockedOutAsync(user))
         {
+            _logger.LogWarning("Login rejected: unknown, deleted or locked account");
             return Unauthorized("Invalid email or password.");
         }
 
@@ -72,18 +78,21 @@ public class AuthController : ControllerBase
         if (!passwordValid)
         {
             await _userManager.AccessFailedAsync(user);
+            _logger.LogWarning("Failed login for user {UserId}", user.Id);
             return Unauthorized("Invalid email or password.");
         }
 
         var reset = await _userManager.ResetAccessFailedCountAsync(user);
         if (!reset.Succeeded)
-{
-    return Unauthorized("Invalid email or password.");
-}
+        {
+            return Unauthorized("Invalid email or password.");
+        }
 
         var roles = await _userManager.GetRolesAsync(user);
 
         var token = _jwtTokenService.GenerateToken(user, roles);
+
+        _logger.LogInformation("User {UserId} logged in", user.Id);
 
         return Ok(new
         {
