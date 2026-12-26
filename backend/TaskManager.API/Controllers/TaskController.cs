@@ -14,11 +14,13 @@ namespace TaskManager.API.Controllers;
 public class TasksController : ControllerBase
 {
     private readonly AppDbContext _context;
+private readonly ILogger<TasksController> _logger;
 
-    public TasksController(AppDbContext context)
-    {
-        _context = context;
-    }
+public TasksController(AppDbContext context, ILogger<TasksController> logger)
+{
+    _context = context;
+    _logger = logger;
+}
 
     private string CurrentUserId =>
         User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -83,7 +85,7 @@ public class TasksController : ControllerBase
 
         await _context.SaveChangesAsync();
         if (transaction != null) await transaction.CommitAsync();
-
+        _logger.LogInformation("Task {TaskId} created by {UserId}", task.Id, CurrentUserId);
         return StatusCode(201, ToResponse(task));
     }
     
@@ -190,7 +192,7 @@ public async Task<IActionResult> Update(int id, UpdateTaskDto dto)
             message = "Task was changed by someone else. Reload and try again."
         });
     }
-
+    _logger.LogInformation("Task {TaskId} updated by {UserId}", task.Id, CurrentUserId);
     return Ok(ToResponse(task));
 }
 
@@ -221,7 +223,7 @@ catch (DbUpdateConcurrencyException)
 {
     return Conflict(new { message = "Task was changed by someone else. Reload and try again." });
 }
-
+_logger.LogInformation("Task {TaskId} deleted by {UserId}", task.Id, CurrentUserId);
 return NoContent();
     }
 }
